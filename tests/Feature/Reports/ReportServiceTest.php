@@ -5,6 +5,7 @@ use App\Domain\Finance\Enums\LedgerEntryType;
 use App\Domain\Finance\Models\Invoice;
 use App\Domain\Finance\Models\LedgerEntry;
 use App\Domain\Finance\Models\Payment;
+use App\Domain\Finance\Services\PaymentService;
 use App\Domain\Fleet\Enums\VehicleStatus;
 use App\Domain\Fleet\Models\Vehicle;
 use App\Domain\Reports\Services\ReportService;
@@ -16,6 +17,7 @@ use App\Domain\Training\Enums\ExamResult;
 use App\Domain\Training\Models\Exam;
 use App\Models\User;
 use App\Support\TenantContext;
+use Database\Seeders\RoleSeeder;
 
 beforeEach(function () {
     $this->structure = Structure::factory()->create();
@@ -206,4 +208,16 @@ it('lists the most recent ledger entries, excluding other tenants', function () 
 
     expect($result)->toHaveCount(2);
     expect($result->first()->id)->toBe($latest->id);
+});
+
+it('subtracts payment reversals in the month they occur without subtracting ordinary expenses', function () {
+    $this->seed(RoleSeeder::class);
+    $invoice = Invoice::factory()->create(['structure_id' => $this->structure->id, 'amount_due' => 10000, 'amount_paid' => 0]);
+    $service = app(PaymentService::class);
+    $payment = $service->record($invoice, ['amount' => 10000, 'method' => 'cash', 'paid_at' => now()->subMonthNoOverflow()->startOfMonth()->toDateString()]);
+    $service->cancel($payment);
+
+    $months = app(ReportService::class)->revenueByMonth(2);
+    expect($months->first()['total'])->toBe(10000.0);
+    expect($months->last()['total'])->toBe(-10000.0);
 });

@@ -43,6 +43,9 @@ class OrderService
                 $quantitiesByProduct[$item['product_id']] = ($quantitiesByProduct[$item['product_id']] ?? 0) + $item['quantity'];
             }
 
+            // Acquire multiple product locks in a stable order.
+            ksort($quantitiesByProduct);
+
             /** @var array<int, Product> $products */
             $products = [];
             foreach ($quantitiesByProduct as $productId => $totalQuantity) {
@@ -78,7 +81,7 @@ class OrderService
 
             foreach ($products as $productId => $product) {
                 $quantity = $quantitiesByProduct[$productId];
-                $newQuantity = max(0, $product->stock_quantity - $quantity);
+                $newQuantity = $product->stock_quantity - $quantity;
                 $product->update(['stock_quantity' => $newQuantity]);
 
                 $product->stockMovements()->create([
@@ -107,12 +110,13 @@ class OrderService
      */
     public function cancel(Order $order): void
     {
-        if ($order->status === OrderStatus::Cancelled) {
-            return;
-        }
-
         DB::transaction(function () use ($order) {
-            foreach ($order->items as $item) {
+            $order = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if ($order->status === OrderStatus::Cancelled) {
+                return;
+            }
+
+            foreach ($order->items()->orderBy('product_id')->orderBy('id')->get() as $item) {
                 $product = $item->product;
 
                 // Products are hard-deleted, so a line can outlive its product;

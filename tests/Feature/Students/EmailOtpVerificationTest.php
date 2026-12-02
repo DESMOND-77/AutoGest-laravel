@@ -41,9 +41,10 @@ it('verifies a correct code and advances the student straight to dossier setup',
 
 it('rejects a wrong code with a field error and does not verify the account', function () {
     Mail::fake();
-    app(EmailOtpService::class)->generate($this->user);
+    $code = app(EmailOtpService::class)->generate($this->user);
+    $wrong = $code === '000000' ? '000001' : '000000';
 
-    $response = $this->actingAs($this->user)->post(route('eleve.otp.verify'), ['code' => '000000']);
+    $response = $this->actingAs($this->user)->post(route('eleve.otp.verify'), ['code' => $wrong]);
 
     $response->assertSessionHasErrors('code');
     expect($this->user->fresh()->email_verified_at)->toBeNull();
@@ -62,12 +63,23 @@ it('locks out after 5 wrong attempts even with the eventual right code', functio
     Mail::fake();
     $code = app(EmailOtpService::class)->generate($this->user);
 
+    $wrong = $code === '000000' ? '000001' : '000000';
     for ($i = 0; $i < 5; $i++) {
-        $this->actingAs($this->user)->post(route('eleve.otp.verify'), ['code' => '000000']);
+        $this->actingAs($this->user)->post(route('eleve.otp.verify'), ['code' => $wrong]);
     }
 
     $response = $this->actingAs($this->user)->post(route('eleve.otp.verify'), ['code' => $code]);
 
     $response->assertSessionHasErrors('code');
     expect($this->user->fresh()->email_verified_at)->toBeNull();
+});
+
+it('throttles verification without preventing a separate resend', function () {
+    Mail::fake();
+    app(EmailOtpService::class)->generate($this->user);
+    for ($i = 0; $i < 10; $i++) {
+        $this->actingAs($this->user)->post(route('eleve.otp.verify'), ['code' => 'not-a-code']);
+    }
+    $this->actingAs($this->user)->post(route('eleve.otp.verify'), ['code' => 'not-a-code'])->assertStatus(429);
+    $this->actingAs($this->user)->post(route('eleve.otp.resend'))->assertRedirect();
 });

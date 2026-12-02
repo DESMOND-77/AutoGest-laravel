@@ -91,7 +91,7 @@ graph TD
 
 | Catégorie | Technologie |
 | ---------- | ------------ |
-| Langage backend | PHP 8.2+ (8.5 recommandé) |
+| Langage backend | PHP 8.4.1+ (8.5 recommandé) |
 | Framework | [Laravel 12](https://laravel.com) |
 | Authentification | [Laravel Breeze](https://laravel.com/docs/starter-kits#breeze) |
 | Autorisation | [Spatie laravel-permission](https://spatie.be/docs/laravel-permission) |
@@ -106,7 +106,7 @@ graph TD
 
 ## Prérequis
 
-- PHP ≥ 8.2 avec les extensions `mbstring`, `dom`, `fileinfo`, `pdo_mysql`, `bcmath`, `redis`
+- PHP ≥ 8.4.1 avec les extensions `mbstring`, `dom`, `fileinfo`, `pdo_mysql`, `bcmath`, `redis`
 - Composer ≥ 2.x
 - Node.js ≥ 20.x et npm ≥ 10.x
 - MySQL ≥ 8.x
@@ -115,8 +115,8 @@ graph TD
 ## Installation
 
 ```bash
-git clone https://github.com/DESMOND-77/AutoGest.git
-cd AutoGest
+git clone https://github.com/DESMOND-77/AutoGest-laravel.git
+cd AutoGest-laravel
 composer install
 npm install
 cp .env.example .env
@@ -124,6 +124,8 @@ php artisan key:generate
 php artisan migrate --seed
 npm run build
 ```
+
+Le seeder par défaut crée les rôles uniquement. Pour charger les comptes et données de démonstration **en local seulement**, lancez `php artisan db:seed --class=DemoSeeder` ; leurs mots de passe sont publics.
 
 📖 Guide détaillé, y compris le dépannage : [docs/installation.md](docs/installation.md)
 
@@ -137,7 +139,7 @@ La configuration se fait exclusivement via le fichier `.env` (jamais de valeur s
 | --------- | ------------- | ------------------- |
 | `APP_NAME` | Nom affiché de l'application | `Auto-GestBoard` |
 | `APP_ENV` | Environnement (`local`, `production`) | `local` |
-| `APP_URL` | URL de base de l'application | `http://localhost:8001` |
+| `APP_URL` | URL de base de l'application | `http://localhost:8000` |
 | `APP_TIMEZONE` | Fuseau horaire | `Africa/Libreville` |
 | `APP_LOCALE` | Langue par défaut | `fr` |
 | `DB_CONNECTION` | Pilote de base de données | `mysql` |
@@ -181,7 +183,7 @@ php artisan queue:restart
 
 | Commande | Description |
 | --------- | ------------ |
-| `php artisan test --compact` | Exécute la suite de tests complète (Unit, Feature, Architecture) |
+| `php artisan test --compact` | Exécute la suite de tests complète (Unit, Feature, Concurrency, Architecture) |
 | `php artisan test --compact --filter=DomainBoundariesTest` | Vérifie les frontières entre domaines |
 | `vendor/bin/pint --dirty --format agent` | Corrige le style de code sur les fichiers modifiés |
 | `php artisan route:list` | Liste toutes les routes enregistrées |

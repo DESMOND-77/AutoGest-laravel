@@ -55,3 +55,16 @@ it('never lets an admin view another tenant\'s document', function () {
 
     $this->actingAs($otherAdmin)->get(route('documents.show', $this->document))->assertNotFound();
 });
+
+it('limits each student document endpoint to the assigned instructor', function () {
+    $assigned = User::factory()->create(['structure_id' => $this->structure->id]);
+    $assigned->assignRole('moniteur');
+    $other = User::factory()->create(['structure_id' => $this->structure->id]);
+    $other->assignRole('moniteur');
+    $this->student->update(['instructor_id' => $assigned->id]);
+
+    foreach (['documents.show', 'documents.stream', 'documents.download'] as $route) {
+        $this->actingAs($other)->get(route($route, $this->document))->assertForbidden();
+        $this->actingAs($assigned)->get(route($route, $this->document))->assertOk();
+    }
+});

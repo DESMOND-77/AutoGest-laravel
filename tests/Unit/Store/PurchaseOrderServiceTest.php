@@ -31,7 +31,7 @@ it('increments stock and logs a reception movement when fully received', functio
     $product = Product::factory()->create(['structure_id' => $this->structure->id, 'stock_quantity' => 5]);
     $order = $this->service->place($this->supplier, [['product_id' => $product->id, 'quantity' => 20]]);
 
-    $this->service->receive($order, [$product->id => 20]);
+    $this->service->receive($order, [$order->items()->sole()->id => 20]);
 
     expect($product->fresh()->stock_quantity)->toBe(25);
     expect($order->fresh()->status)->toBe(PurchaseOrderStatus::Received);
@@ -44,7 +44,7 @@ it('marks the order partially received when quantities fall short', function () 
     $product = Product::factory()->create(['structure_id' => $this->structure->id, 'stock_quantity' => 0]);
     $order = $this->service->place($this->supplier, [['product_id' => $product->id, 'quantity' => 20]]);
 
-    $this->service->receive($order, [$product->id => 12]);
+    $this->service->receive($order, [$order->items()->sole()->id => 12]);
 
     expect($product->fresh()->stock_quantity)->toBe(12);
     expect($order->fresh()->status)->toBe(PurchaseOrderStatus::PartiallyReceived);

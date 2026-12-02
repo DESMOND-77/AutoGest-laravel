@@ -19,7 +19,7 @@ it('generates a 6-digit code, stores only its hash, and emails it', function () 
     expect($code)->toMatch('/^\d{6}$/');
 
     $otp = EmailOtp::query()->where('user_id', $this->user->id)->firstOrFail();
-    expect($otp->code_hash)->toBe(hash('sha256', $code));
+    expect($otp->code_hash)->toBe(hash_hmac('sha256', $code, (string) config('app.key')));
     expect($otp->consumed_at)->toBeNull();
     expect($otp->attempts)->toBe(0);
 
@@ -46,9 +46,10 @@ it('verifies a correct code and consumes it', function () {
 });
 
 it('rejects a wrong code and increments the attempt counter', function () {
-    $this->service->generate($this->user);
+    $code = $this->service->generate($this->user);
+    $wrong = $code === '000000' ? '000001' : '000000';
 
-    expect(fn () => $this->service->verify($this->user, '000000'))->toThrow(InvalidOtp::class);
+    expect(fn () => $this->service->verify($this->user, $wrong))->toThrow(InvalidOtp::class);
     expect(EmailOtp::query()->where('user_id', $this->user->id)->first()->attempts)->toBe(1);
 });
 
@@ -69,7 +70,7 @@ it('rejects an expired code with a distinct reason', function () {
 it('rejects after the maximum number of attempts even with the right code', function () {
     EmailOtp::factory()->exhausted()->create([
         'user_id' => $this->user->id,
-        'code_hash' => hash('sha256', '654321'),
+        'code_hash' => hash_hmac('sha256', '654321', (string) config('app.key')),
     ]);
 
     expect(fn () => $this->service->verify($this->user, '654321'))

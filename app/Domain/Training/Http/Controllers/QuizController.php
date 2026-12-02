@@ -40,14 +40,25 @@ class QuizController extends Controller
 
         $questions = QuizQuestion::query()->with('options')->inRandomOrder()->limit(20)->get();
 
-        return QuizQuestionResource::collection($questions);
+        $student = Student::query()->where('user_id', Auth::id())->firstOrFail();
+        $attempt = $questions->isEmpty() ? null : QuizAttempt::query()->create([
+            'student_id' => $student->id,
+            'structure_id' => $student->structure_id,
+            'score' => 0,
+            'total_questions' => $questions->count(),
+            'issued_question_ids' => $questions->modelKeys(),
+        ]);
+
+        return QuizQuestionResource::collection($questions)->additional(['meta' => ['attempt_id' => $attempt?->id]]);
     }
 
     public function store(StoreQuizAttemptRequest $request): JsonResponse
     {
         $student = Student::query()->where('user_id', Auth::id())->firstOrFail();
 
-        $attempt = $this->grading->grade($student, $request->validated('answers'));
+        $attempt = QuizAttempt::query()->where('student_id', $student->id)
+            ->findOrFail($request->validated('attempt_id'));
+        $attempt = $this->grading->gradeIssued($student, $attempt, $request->validated('answers'));
 
         return response()->json([
             'attempt_id' => $attempt->id,
@@ -87,6 +98,7 @@ class QuizController extends Controller
     public function showAttempt(QuizAttempt $attempt): JsonResponse
     {
         $this->authorize('view', $attempt);
+        abort_if($attempt->completed_at === null, 404);
 
         $attempt->load('answers.question.options');
 
@@ -112,6 +124,7 @@ class QuizController extends Controller
     {
         $attempts = QuizAttempt::query()
             ->where('student_id', $student->id)
+            ->whereNotNull('completed_at')
             ->latest('completed_at')
             ->get(['id', 'score', 'total_questions', 'completed_at']);
 

@@ -89,6 +89,10 @@ class DemoSeeder extends Seeder
 
     public function run(): void
     {
+        if (app()->environment('production')) {
+            throw new \RuntimeException('Demo data must not be seeded in production.');
+        }
+
         $this->call(RoleSeeder::class);
 
         mt_srand(42);

@@ -33,6 +33,7 @@
                     if (!res.ok) throw new Error('Chargement impossible');
                     const payload = await res.json();
                     this.questions = payload.data ?? payload;
+                    this.attemptId = payload.meta?.attempt_id ?? null;
                     if (!this.questions.length) {
                         this.state = 'intro';
                         this.error = 'Aucune question n’est disponible pour le moment. Votre auto-école doit d’abord alimenter la banque de questions.';
@@ -59,7 +60,7 @@
                     const res = await fetch(@js(route('quiz.store')), {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token },
-                        body: JSON.stringify({ answers: this.answers }),
+                        body: JSON.stringify({ attempt_id: this.attemptId, answers: this.answers }),
                     });
                     if (!res.ok) throw new Error('Envoi refusé');
                     const data = await res.json();

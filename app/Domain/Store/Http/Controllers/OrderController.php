@@ -31,7 +31,7 @@ class OrderController extends Controller
     public function store(StoreOrderRequest $request): RedirectResponse
     {
         $student = $request->validated('student_id')
-            ? Student::query()->find($request->validated('student_id'))
+            ? Student::query()->findOrFail($request->validated('student_id'))
             : null;
 
         $result = $this->orders->place(

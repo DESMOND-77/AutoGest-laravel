@@ -2,7 +2,7 @@
 
 ## Prérequis serveur
 
-- PHP 8.2+ avec les extensions `mbstring`, `dom`, `fileinfo`, `pdo_mysql`, `bcmath`, `redis`, `opcache`
+- PHP 8.4.1+ avec les extensions `mbstring`, `dom`, `fileinfo`, `pdo_mysql`, `bcmath`, `redis`, `opcache`
 - MySQL 8.x (ou service managé compatible)
 - Redis 6.x+ (cache, sessions, files d'attente)
 - Un serveur web (Nginx recommandé) ou une plateforme PaaS compatible Laravel
@@ -16,6 +16,7 @@ Reprenez `.env.example` comme base et ajustez au minimum :
 ```dotenv
 APP_ENV=production
 APP_DEBUG=false
+TELESCOPE_ENABLED=false
 APP_URL=https://votre-domaine.tld
 
 DB_CONNECTION=mysql
@@ -89,7 +90,14 @@ En production, supervisez ce processus (Supervisor, systemd, ou le mécanisme de
 
 ## Sauvegardes
 
-> **TODO : Compléter avec les informations spécifiques au projet** - stratégie de sauvegarde de la base de données (fréquence, rétention, test de restauration) et des fichiers uploadés (`storage/app/`) à définir selon l'hébergeur choisi.
+Définissez avec l'hébergeur un objectif de perte de données (RPO) et de délai de restauration (RTO). Au minimum :
+
+- Sauvegardez chaque jour la base MySQL et les fichiers privés de `storage/app/` (ou le stockage objet configuré), et conservez au moins 30 jours de versions chiffrées hors serveur et hors région si possible. Augmentez la fréquence selon le RPO.
+- Limitez l'accès aux sauvegardes, surveillez les échecs, et conservez séparément l'`APP_KEY` et les secrets nécessaires au déchiffrement.
+- Testez au moins mensuellement une restauration dans un environnement isolé : base, fichiers, configuration et clé ; vérifiez la connexion, les dossiers et les totaux financiers. Consignez la durée et corrigez les échecs.
+- Avant une migration, prenez une sauvegarde vérifiée et préparez une procédure de retour arrière. Les exigences de rétention et de localisation des données doivent être validées pour chaque déploiement.
+
+Les anciennes annulations de paiement créées avant la liaison des écritures de compensation à leur paiement ne sont pas automatiquement réconciliées dans le rapport mensuel ; faites-les contrôler et rapprocher par un administrateur. Les codes OTP émis avant la mise à niveau doivent être renvoyés. Pour les ventes antérieures en rupture de stock, contrôlez et rapprochez les quantités avant d'annuler une ancienne commande : le système précédent ne conservait pas la quantité réellement prélevée.
 
 ## Checklist avant mise en production
 

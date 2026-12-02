@@ -12,6 +12,7 @@ use App\Domain\Finance\Models\Payment;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Validation\ValidationException;
 
 /**
  * The single place a payment is ever recorded. Every write here happens in
@@ -27,6 +28,12 @@ class PaymentService
     public function record(Invoice $invoice, array $data, ?User $recordedBy = null): Payment
     {
         return DB::transaction(function () use ($invoice, $data, $recordedBy) {
+            $invoice = Invoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+            $balance = bcsub((string) $invoice->amount_due, (string) $invoice->amount_paid, 2);
+            if (bccomp((string) $data['amount'], '0', 2) <= 0 || bccomp((string) $data['amount'], $balance, 2) > 0) {
+                throw ValidationException::withMessages(['amount' => 'Le montant dépasse le solde restant dû ou est invalide.']);
+            }
+
             $payment = Payment::query()->create([
                 'invoice_id' => $invoice->id,
                 'recorded_by' => $recordedBy?->id,
@@ -64,18 +71,20 @@ class PaymentService
      */
     public function cancel(Payment $payment, ?User $cancelledBy = null, ?string $reason = null): Payment
     {
-        if ($payment->isCancelled()) {
-            throw PaymentAlreadyCancelled::for($payment);
-        }
-
         return DB::transaction(function () use ($payment, $cancelledBy, $reason) {
-            $invoice = $payment->invoice;
+            // Use the same lock order as recording: invoice first, then payment.
+            $invoice = Invoice::query()->whereKey($payment->invoice_id)->lockForUpdate()->firstOrFail();
+            $payment = Payment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            if ($payment->isCancelled()) {
+                throw PaymentAlreadyCancelled::for($payment);
+            }
 
             $invoice->amount_paid = bcsub((string) $invoice->amount_paid, (string) $payment->amount, 2);
             $invoice->status = $this->statusFor($invoice);
             $invoice->save();
 
             LedgerEntry::query()->create([
+                'payment_id' => $payment->id,
                 'created_by' => $cancelledBy?->id,
                 'type' => LedgerEntryType::Expense,
                 'amount' => $payment->amount,

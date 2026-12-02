@@ -28,7 +28,7 @@ Ce projet adhère au [Contributor Covenant](CODE_OF_CONDUCT.md). En participant,
 
 ## Mise en place de l'environnement
 
-Prérequis : PHP 8.2+ (8.5 recommandé), Composer, Node.js 20+, MySQL 8, Redis.
+Prérequis : PHP 8.4.1+ (8.5 recommandé), Composer, Node.js 20+, MySQL 8, Redis.
 
 ```bash
 git clone https://github.com/DESMOND-77/AutoGest.git

@@ -17,7 +17,15 @@ class CsvExporter
             fputcsv($handle, $header);
 
             foreach ($rows as $row) {
-                fputcsv($handle, $row);
+                // CSV quoting does not stop spreadsheet formula evaluation.
+                $safeRow = array_map(static function ($value) {
+                    if (is_string($value) && preg_match('/^[\s\x00-\x1f]*[=+@\-\t\r]/u', $value)) {
+                        return "'".$value;
+                    }
+
+                    return $value;
+                }, $row);
+                fputcsv($handle, $safeRow);
             }
 
             fclose($handle);

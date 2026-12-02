@@ -17,7 +17,7 @@ class EmailOtpFactory extends Factory
     {
         return [
             'user_id' => User::factory(),
-            'code_hash' => hash('sha256', '123456'),
+            'code_hash' => hash_hmac('sha256', '123456', (string) config('app.key')),
             'expires_at' => now()->addMinutes(10),
             'attempts' => 0,
             'consumed_at' => null,

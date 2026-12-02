@@ -58,7 +58,7 @@ it('allows a sale with insufficient stock and flags it, instead of blocking it',
 
     expect($result['order']->exists)->toBeTrue();
     expect($result['lowStock'])->toBe([$product->name]);
-    expect($product->fresh()->stock_quantity)->toBe(0);
+    expect($product->fresh()->stock_quantity)->toBe(-4);
 });
 
 it('aggregates duplicate product lines in the same order for stock checks and decrements', function () {
@@ -74,6 +74,6 @@ it('aggregates duplicate product lines in the same order for stock checks and de
     );
 
     expect($result['lowStock'])->toBe([$product->name]);
-    expect($product->fresh()->stock_quantity)->toBe(0);
+    expect($product->fresh()->stock_quantity)->toBe(-1);
     expect($result['order']->items()->count())->toBe(2);
 });
