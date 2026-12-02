@@ -38,7 +38,7 @@ it('lets an admin receive a purchase order and updates stock', function () {
         ->place($this->supplier, [['product_id' => $this->product->id, 'quantity' => 15]]);
 
     $this->actingAs($this->admin)->post(route('store.purchase-orders.receive', $order), [
-        'received' => [$this->product->id => 15],
+        'received' => [$order->items()->sole()->id => 15],
     ])->assertRedirect(route('store.purchase-orders.index'));
 
     expect($this->product->fresh()->stock_quantity)->toBe(15);
@@ -50,7 +50,7 @@ it('clamps a received quantity larger than what is still outstanding', function 
         ->place($this->supplier, [['product_id' => $this->product->id, 'quantity' => 10]]);
 
     $this->actingAs($this->admin)->post(route('store.purchase-orders.receive', $order), [
-        'received' => [$this->product->id => 999],
+        'received' => [$order->items()->sole()->id => 999],
     ])->assertRedirect(route('store.purchase-orders.index'));
 
     expect($order->fresh()->items->first()->quantity_received)->toBe(10);
@@ -59,7 +59,7 @@ it('clamps a received quantity larger than what is still outstanding', function 
 
     // A second delivery on a fully-received line adds nothing.
     $this->actingAs($this->admin)->post(route('store.purchase-orders.receive', $order), [
-        'received' => [$this->product->id => 5],
+        'received' => [$order->items()->sole()->id => 5],
     ])->assertRedirect(route('store.purchase-orders.index'));
 
     expect($order->fresh()->items->first()->quantity_received)->toBe(10);
@@ -92,4 +92,27 @@ it('scopes the purchase-order index to the current tenant', function () {
     $this->actingAs($this->admin)->get(route('store.purchase-orders.index'))
         ->assertOk()
         ->assertDontSee('Autre Fournisseur');
+});
+
+it('receives duplicate-product purchase order lines independently by line id', function () {
+    $order = app(PurchaseOrderService::class)->place($this->supplier, [
+        ['product_id' => $this->product->id, 'quantity' => 3],
+        ['product_id' => $this->product->id, 'quantity' => 4],
+    ]);
+    $lines = $order->items()->orderBy('id')->get();
+    $this->actingAs($this->admin)->post(route('store.purchase-orders.receive', $order), [
+        'received' => [$lines[0]->id => 1, $lines[1]->id => 2],
+    ])->assertRedirect();
+
+    expect($lines[0]->fresh()->quantity_received)->toBe(1);
+    expect($lines[1]->fresh()->quantity_received)->toBe(2);
+    expect($this->product->fresh()->stock_quantity)->toBe(3);
+});
+
+it('renders the receipt form with purchase order line identifiers', function () {
+    $order = app(PurchaseOrderService::class)
+        ->place($this->supplier, [['product_id' => $this->product->id, 'quantity' => 3]]);
+    $line = $order->items()->sole();
+    $this->actingAs($this->admin)->get(route('store.purchase-orders.index'))
+        ->assertOk()->assertSee('received['.$line->id.']', false);
 });

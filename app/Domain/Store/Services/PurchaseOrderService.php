@@ -41,17 +41,19 @@ class PurchaseOrderService
     }
 
     /**
-     * @param  array<int, int>  $receivedQuantities  product_id => quantity received in this delivery
+     * @param  array<int, int>  $receivedQuantities  purchase_order_item_id => quantity received in this delivery
      */
     public function receive(PurchaseOrder $order, array $receivedQuantities): PurchaseOrder
     {
         return DB::transaction(function () use ($order, $receivedQuantities) {
-            foreach ($order->items as $item) {
+            // Serialize all receipts for this order before reading its items.
+            $order = PurchaseOrder::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            foreach ($order->items()->orderBy('product_id')->orderBy('id')->get() as $item) {
                 // The view's `max=` attribute is client-side only; clamp here
                 // so quantity_received can never exceed what was ordered,
                 // whatever a raw POST claims.
                 $outstanding = max(0, $item->quantity - $item->quantity_received);
-                $received = min((int) ($receivedQuantities[$item->product_id] ?? 0), $outstanding);
+                $received = min((int) ($receivedQuantities[$item->id] ?? 0), $outstanding);
 
                 if ($received <= 0) {
                     continue;

@@ -35,12 +35,17 @@ class ReportService
      */
     public function revenueByMonth(int $months = 6): Collection
     {
-        $since = now()->subMonths($months - 1)->startOfMonth();
+        $since = now()->startOfMonth()->subMonths($months - 1);
 
         $rows = LedgerEntry::query()
-            ->where('type', LedgerEntryType::Income->value)
+            ->where(function ($query) {
+                $query->where('type', LedgerEntryType::Income->value)
+                    ->orWhere(function ($query) {
+                        $query->where('type', LedgerEntryType::Expense->value)->whereNotNull('payment_id');
+                    });
+            })
             ->where('occurred_on', '>=', $since->toDateString())
-            ->selectRaw("DATE_FORMAT(occurred_on, '%Y-%m') as month, SUM(amount) as total")
+            ->selectRaw("DATE_FORMAT(occurred_on, '%Y-%m') as month, SUM(CASE WHEN type = ? THEN -amount ELSE amount END) as total", [LedgerEntryType::Expense->value])
             ->groupBy('month')
             ->orderBy('month')
             ->get()

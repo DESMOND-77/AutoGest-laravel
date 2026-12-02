@@ -47,7 +47,7 @@ it('creates an invoice for a walk-in sale instead of journaling directly to the 
     expect(LedgerEntry::query()->count())->toBe(0);
 });
 
-it('allows an order that exceeds available stock, flooring stock at zero and flagging it', function () {
+it('allows an order that exceeds available stock, recording negative stock and flagging it', function () {
     $product = Product::factory()->create(['structure_id' => $this->structure->id, 'stock_quantity' => 1]);
 
     $result = app(OrderService::class)->place(
@@ -57,5 +57,7 @@ it('allows an order that exceeds available stock, flooring stock at zero and fla
     );
 
     expect($result['lowStock'])->toBe([$product->name]);
-    expect($product->fresh()->stock_quantity)->toBe(0);
+    expect($product->fresh()->stock_quantity)->toBe(-4);
+    app(OrderService::class)->cancel($result['order']);
+    expect($product->fresh()->stock_quantity)->toBe(1);
 });

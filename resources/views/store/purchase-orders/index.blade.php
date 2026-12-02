@@ -50,7 +50,7 @@
                                 @endforeach
                             </ul>
 
-                            @can('update', $order)
+                            @can('receive', $order)
                                 @if ($order->status?->value !== 'received' && $order->status?->value !== 'cancelled')
                                     <form method="POST" action="{{ route('store.purchase-orders.receive', $order) }}" class="mt-3 space-y-2 border-t border-line pt-2.5">
                                         @csrf
@@ -59,7 +59,7 @@
                                             @foreach ($order->items as $item)
                                                 <label class="flex items-center gap-2 text-[12.5px] text-ink-2">
                                                     <span class="min-w-0 flex-1 truncate">{{ $item->product?->name }}</span>
-                                                    <input type="number" name="received[{{ $item->id }}]" min="0" step="1" :max="{{ $item->quantity }}"
+                                                    <input type="number" name="received[{{ $item->id }}]" min="0" step="1" max="{{ max(0, $item->quantity - $item->quantity_received) }}"
                                                         value="{{ max(0, $item->quantity - $item->quantity_received) }}"
                                                         class="h-9 w-20 rounded-md border border-control bg-inset px-2 text-[13px] text-ink"
                                                         aria-label="Quantité reçue pour {{ $item->product?->name }}">

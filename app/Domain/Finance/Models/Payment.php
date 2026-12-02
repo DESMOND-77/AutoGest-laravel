@@ -3,6 +3,7 @@
 namespace App\Domain\Finance\Models;
 
 use App\Domain\Finance\Database\Factories\PaymentFactory;
+use App\Domain\Finance\Enums\LedgerEntryType;
 use App\Domain\Finance\Enums\PaymentMethod;
 use App\Models\User;
 use App\Support\BelongsToTenant;
@@ -57,7 +58,7 @@ class Payment extends Model
 
     public function ledgerEntry(): HasOne
     {
-        return $this->hasOne(LedgerEntry::class);
+        return $this->hasOne(LedgerEntry::class)->where('type', LedgerEntryType::Income->value);
     }
 
     public function isCancelled(): bool

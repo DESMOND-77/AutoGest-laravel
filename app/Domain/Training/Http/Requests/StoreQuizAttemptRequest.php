@@ -15,7 +15,8 @@ class StoreQuizAttemptRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'answers' => ['required', 'array', 'min:1'],
+            'attempt_id' => ['required', 'integer'],
+            'answers' => ['required', 'array', 'min:1', 'max:20'],
             'answers.*' => ['required', 'integer', 'exists:quiz_options,id'],
         ];
     }

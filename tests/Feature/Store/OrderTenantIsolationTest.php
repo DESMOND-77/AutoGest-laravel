@@ -1,6 +1,8 @@
 <?php
 
 use App\Domain\Store\Models\Order;
+use App\Domain\Store\Models\Product;
+use App\Domain\Students\Models\Student;
 use App\Domain\Tenancy\Enums\StructureStatus;
 use App\Domain\Tenancy\Models\Structure;
 use App\Models\User;
@@ -33,4 +35,15 @@ it('scopes the orders index to the current tenant', function () {
 
     expect($orderIds)->toContain($orderA->id);
     expect($orderIds)->not->toContain($orderB->id);
+});
+
+it('rejects a foreign student instead of creating an unlinked order', function () {
+    $foreignStudent = Student::factory()->create(['structure_id' => $this->schoolB->id]);
+    $product = Product::factory()->create(['structure_id' => $this->schoolA->id]);
+
+    $this->actingAs($this->adminA)->post(route('store.orders.store'), [
+        'student_id' => $foreignStudent->id,
+        'items' => [['product_id' => $product->id, 'quantity' => 1]],
+    ])->assertSessionHasErrors('student_id');
+    expect(Order::query()->count())->toBe(0);
 });

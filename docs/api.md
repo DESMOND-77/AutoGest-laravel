@@ -16,27 +16,32 @@ Endpoints internes utilisés par l'espace élève pour l'entraînement au code t
 
 | Méthode | Route | Rôle requis | Description |
 | -------- | ------ | ------------ | ------------ |
-| `GET`  | `/quiz` | `eleve` | Retourne une sélection de 20 questions avec leurs options (sans indication de la bonne réponse) |
-| `POST` | `/quiz` | `eleve` | Soumet les réponses `{ "answers": { "<question_id>": "<option_id>", ... } }` et retourne le score calculé côté serveur |
+| `GET`  | `/quiz` | `eleve` | Crée une série et retourne jusqu’à 20 questions et `meta.attempt_id` (sans les réponses correctes) |
+| `POST` | `/quiz` | `eleve` | Soumet `{ "attempt_id": 8, "answers": { "<question_id>": "<option_id>", ... } }` et retourne le score calculé côté serveur |
 | `GET`  | `/quiz/results` | `eleve` | Historique des tentatives de l'élève connecté |
 | `GET`  | `/quiz/students/{student}/results` | `admin`, `moniteur` | Historique des tentatives d'un élève donné (soumis à la même Policy que la fiche élève) |
 
 Exemple de réponse à `GET /quiz` :
 
 ```json
-[
-  {
-    "id": 12,
-    "prompt": "Que signifie un panneau triangulaire à bordure rouge ?",
-    "category": "signalisation",
-    "options": [
-      { "id": 45, "text": "Une obligation" },
-      { "id": 46, "text": "Un danger" },
-      { "id": 47, "text": "Une interdiction" }
-    ]
-  }
-]
+{
+  "data": [
+    {
+      "id": 12,
+      "prompt": "Que signifie un panneau triangulaire à bordure rouge ?",
+      "category": "signalisation",
+      "options": [
+        { "id": 45, "text": "Une obligation" },
+        { "id": 46, "text": "Un danger" },
+        { "id": 47, "text": "Une interdiction" }
+      ]
+    }
+  ],
+  "meta": { "attempt_id": 8 }
+}
 ```
+
+Toutes les questions de la série doivent recevoir une réponse valide. Une série terminée ne peut pas être soumise à nouveau ; une série vide a un `attempt_id` nul. Les tentatives inachevées ne figurent pas dans l'historique.
 
 Exemple de réponse à `POST /quiz` :
 
@@ -52,7 +57,7 @@ Exemple de réponse à `POST /quiz` :
 
 | Méthode | Route | Rôle requis | Contenu |
 | -------- | ------ | ------------ | -------- |
-| `GET` | `/reports/revenue.csv` | `admin` | Chiffre d'affaires mensuel (12 derniers mois) |
+| `GET` | `/reports/revenue.csv` | `admin` | Encaissements mensuels nets des annulations de paiement, comptabilisées le mois de l’annulation (12 derniers mois) |
 | `GET` | `/reports/exams.csv` | `admin` | Synthèse des résultats d'examens |
 | `GET` | `/reports/students-by-stage.csv` | `admin` | Répartition des élèves par étape du cycle de vie |
 

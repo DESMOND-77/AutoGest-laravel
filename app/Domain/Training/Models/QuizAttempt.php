@@ -26,10 +26,12 @@ class QuizAttempt extends Model
         'score',
         'total_questions',
         'completed_at',
+        'issued_question_ids',
     ];
 
     protected $casts = [
         'completed_at' => 'datetime',
+        'issued_question_ids' => 'array',
     ];
 
     public function student(): BelongsTo

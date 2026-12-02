@@ -34,7 +34,9 @@ it('never includes is_correct in the questions JSON response', function () {
 });
 
 it('lets a student submit an attempt and returns the server-computed score', function () {
+    $attemptId = $this->actingAs($this->studentUser)->getJson(route('quiz.index'))->json('meta.attempt_id');
     $response = $this->actingAs($this->studentUser)->postJson(route('quiz.store'), [
+        'attempt_id' => $attemptId,
         'answers' => [$this->question->id => $this->correctOption->id],
     ]);
 
@@ -61,7 +63,9 @@ it('does not let an admin view the quiz play page', function () {
 it('returns the correction detail for a completed attempt, revealing which options are correct', function () {
     $wrongOption = QuizOption::factory()->create(['question_id' => $this->question->id, 'is_correct' => false]);
 
+    $attemptId = $this->actingAs($this->studentUser)->getJson(route('quiz.index'))->json('meta.attempt_id');
     $this->actingAs($this->studentUser)->postJson(route('quiz.store'), [
+        'attempt_id' => $attemptId,
         'answers' => [$this->question->id => $wrongOption->id],
     ]);
 
@@ -90,7 +94,9 @@ it('does not let a student view another student\'s attempt correction', function
         'user_id' => $otherStudentUser->id,
     ]);
 
+    $attemptId = $this->actingAs($this->studentUser)->getJson(route('quiz.index'))->json('meta.attempt_id');
     $this->actingAs($this->studentUser)->postJson(route('quiz.store'), [
+        'attempt_id' => $attemptId,
         'answers' => [$this->question->id => $this->correctOption->id],
     ]);
     $attempt = QuizAttempt::query()->where('student_id', $this->student->id)->sole();
@@ -121,4 +127,34 @@ it('lets a moniteur view results only for their assigned student', function () {
     $this->actingAs($moniteur)
         ->getJson(route('quiz.students.results', $otherStudent))
         ->assertForbidden();
+});
+
+it('rejects incomplete, tampered, and replayed series', function () {
+    $second = QuizQuestion::factory()->create(['structure_id' => $this->structure->id]);
+    $secondOption = QuizOption::factory()->create(['question_id' => $second->id]);
+    $id = $this->actingAs($this->studentUser)->getJson(route('quiz.index'))->json('meta.attempt_id');
+
+    $this->actingAs($this->studentUser)->postJson(route('quiz.store'), [
+        'attempt_id' => $id, 'answers' => [$this->question->id => $this->correctOption->id],
+    ])->assertUnprocessable();
+    $this->actingAs($this->studentUser)->postJson(route('quiz.store'), [
+        'attempt_id' => $id, 'answers' => [$this->question->id => $secondOption->id, $second->id => $this->correctOption->id],
+    ])->assertUnprocessable();
+    $this->actingAs($this->studentUser)->postJson(route('quiz.store'), [
+        'attempt_id' => $id, 'answers' => [$this->question->id => $this->correctOption->id, $second->id => $secondOption->id],
+    ])->assertCreated();
+    $this->actingAs($this->studentUser)->postJson(route('quiz.store'), [
+        'attempt_id' => $id, 'answers' => [$this->question->id => $this->correctOption->id, $second->id => $secondOption->id],
+    ])->assertUnprocessable();
+});
+
+it('does not allow another student to submit an issued attempt', function () {
+    $id = $this->actingAs($this->studentUser)->getJson(route('quiz.index'))->json('meta.attempt_id');
+    $otherUser = User::factory()->create(['structure_id' => $this->structure->id]);
+    $otherUser->assignRole('eleve');
+    Student::factory()->create(['structure_id' => $this->structure->id, 'user_id' => $otherUser->id]);
+
+    $this->actingAs($otherUser)->postJson(route('quiz.store'), [
+        'attempt_id' => $id, 'answers' => [$this->question->id => $this->correctOption->id],
+    ])->assertNotFound();
 });

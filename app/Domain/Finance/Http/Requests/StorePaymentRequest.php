@@ -18,7 +18,7 @@ class StorePaymentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'amount' => ['required', 'numeric', 'min:0.01', $this->notExceedingBalanceDue()],
+            'amount' => ['bail', 'required', 'numeric', 'decimal:0,2', 'min:0.01', $this->notExceedingBalanceDue()],
             'method' => ['required', new Enum(PaymentMethod::class)],
             'paid_at' => ['nullable', 'date'],
         ];

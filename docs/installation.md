@@ -6,7 +6,7 @@ Ce guide décrit l'installation d'Auto-GestBoard en environnement de développem
 
 | Outil        | Version minimale | Notes |
 | ------------- | ------------------ | ----- |
-| PHP           | 8.2 (8.5 recommandé) | Extensions requises : `mbstring`, `dom`, `fileinfo`, `mysql`/`pdo_mysql`, `bcmath`, `redis` |
+| PHP           | 8.4.1 (8.5 recommandé) | Extensions requises : `mbstring`, `dom`, `fileinfo`, `mysql`/`pdo_mysql`, `bcmath`, `redis` |
 | Composer      | 2.x                 | Gestionnaire de dépendances PHP |
 | Node.js       | 20.x ou supérieur   | Pour la compilation des assets (Vite) |
 | npm           | 10.x ou supérieur   | Fourni avec Node.js |
@@ -18,8 +18,8 @@ Ce guide décrit l'installation d'Auto-GestBoard en environnement de développem
 ### 1. Cloner le dépôt
 
 ```bash
-git clone https://github.com/DESMOND-77/AutoGest.git
-cd AutoGest
+git clone https://github.com/DESMOND-77/AutoGest-laravel.git
+cd AutoGest-laravel
 ```
 
 ### 2. Installer les dépendances
@@ -52,7 +52,7 @@ mysql -u root -p -e "CREATE DATABASE autoecole_jh_laravel CHARACTER SET utf8mb4 
 php artisan migrate --seed
 ```
 
-Le seeder crée les quatre rôles applicatifs (`superadmin`, `admin`, `moniteur`, `eleve`). Pour des données de démonstration complètes, consultez les factories disponibles dans `database/factories/` et `app/Domain/*/Database/Factories/`.
+Le seeder par défaut crée uniquement les quatre rôles applicatifs. Pour charger les données de démonstration **uniquement en local**, exécutez `php artisan db:seed --class=DemoSeeder`. Ce seeder crée des comptes à mot de passe connu et refuse de s'exécuter en production.
 
 ### 6. Compiler les assets front-end
 
@@ -66,7 +66,7 @@ npm run build
 composer run dev
 ```
 
-Cette commande démarre en parallèle : le serveur PHP intégré (`php artisan serve`), le worker de file d'attente, `php artisan pail` (logs en direct) et Vite en mode watch. L'application est alors accessible sur `http://localhost:8001` (ou la valeur d'`APP_URL` dans votre `.env`).
+Cette commande démarre en parallèle : le serveur PHP intégré (`php artisan serve`), le worker de file d'attente, `php artisan pail` (logs en direct) et Vite en mode watch. L'application est alors accessible sur `http://localhost:8000` (le port par défaut de `artisan serve` ; `APP_URL` ne le modifie pas).
 
 ## Import des données historiques (optionnel)
 
@@ -84,7 +84,7 @@ Le dossier cible doit contenir un fichier `inscription.csv` au format de l'expor
 php artisan test --compact
 ```
 
-Si la suite de tests passe intégralement, l'installation est fonctionnelle. En cas d'échec lié à la base de données de test, vérifiez que les identifiants dans `phpunit.xml` correspondent à une base MySQL accessible localement (`autoecole_jh_laravel_test`).
+Les tests utilisent une base MySQL **dédiée** : ils effacent ses tables. Copiez `.env.testing.example` vers `.env.testing`, créez `autoecole_jh_laravel_test`, renseignez un compte MySQL limité à cette base et lancez `php artisan key:generate --env=testing`. `phpunit.xml` définit le nom de base de test par défaut ; pour le remplacer, exportez `DB_DATABASE` avant de lancer les tests. Ne pointez jamais les tests vers une base de développement ou de production.
 
 ## Problèmes fréquents
 

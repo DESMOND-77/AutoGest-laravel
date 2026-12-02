@@ -2,13 +2,17 @@
 
 use App\Domain\Finance\Enums\InvoiceStatus;
 use App\Domain\Finance\Enums\LedgerEntryType;
+use App\Domain\Finance\Exceptions\PaymentAlreadyCancelled;
 use App\Domain\Finance\Models\Invoice;
 use App\Domain\Finance\Models\LedgerEntry;
+use App\Domain\Finance\Services\PaymentService;
 use App\Domain\Students\Models\Student;
 use App\Domain\Tenancy\Enums\StructureStatus;
 use App\Domain\Tenancy\Models\Structure;
 use App\Models\User;
+use App\Support\TenantContext;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Regression coverage for the still-open remark in fixs.md #1: the legacy
@@ -160,4 +164,32 @@ it('editing a student never changes any invoice or payment', function () {
     ])->assertRedirect();
 
     expect($this->invoice->refresh()->only(['amount_paid', 'status']))->toBe($before);
+});
+
+it('rechecks the current balance and cancellation status even with stale models', function () {
+    TenantContext::set($this->structure);
+    try {
+        $service = app(PaymentService::class);
+        $stale = $this->invoice->fresh();
+        $payment = $service->record($this->invoice, ['amount' => 150000, 'method' => 'cash'], $this->admin);
+        expect(fn () => $service->record($stale, ['amount' => 60000, 'method' => 'cash'], $this->admin))
+            ->toThrow(ValidationException::class);
+        $stalePayment = $payment->fresh();
+        $service->cancel($payment, $this->admin);
+        expect(fn () => $service->cancel($stalePayment, $this->admin))
+            ->toThrow(PaymentAlreadyCancelled::class);
+        expect((float) $this->invoice->fresh()->amount_paid)->toBe(0.0);
+        expect(LedgerEntry::query()->count())->toBe(2);
+    } finally {
+        TenantContext::clear();
+    }
+});
+
+it('rejects non-decimal and overly precise payment amounts without a server error', function () {
+    foreach (['invalid', '1e4', '1.234'] as $amount) {
+        $this->actingAs($this->admin)->post(route('finance.invoices.payments.store', $this->invoice), [
+            'amount' => $amount, 'method' => 'cash',
+        ])->assertSessionHasErrors('amount');
+    }
+    expect((float) $this->invoice->fresh()->amount_paid)->toBe(0.0);
 });

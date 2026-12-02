@@ -141,6 +141,9 @@ class AppServiceProvider extends ServiceProvider
         // a fresh key) - defeating the anti-spam/brute-force intent these
         // routes document (§33-34, §51 of the spec). Force IP-based keying
         // explicitly instead.
+        RateLimiter::for('otp-verification', fn (Request $request) => Limit::perMinute(10)->by('otp-verify:'.$request->user()->id));
+        RateLimiter::for('otp-resend', fn (Request $request) => Limit::perMinute(1)->by('otp-resend:'.$request->user()->id));
+
         RateLimiter::for('public-registration-lookup', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
         RateLimiter::for('public-registration-submit', fn (Request $request) => Limit::perMinute(6)->by($request->ip()));
     }

@@ -28,6 +28,7 @@ class Phone extends Component
         // 074 12 34 56 → 074 12 34 56 ; +241 74 12 34 56 → +241 74 12 34 56
         if (str_starts_with((string) $digits, '+241')) {
             $rest = substr((string) $digits, 4);
+
             return '+241 '.trim(chunk_split($rest, 2, ' '));
         }
 

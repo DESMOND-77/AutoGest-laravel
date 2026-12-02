@@ -41,6 +41,7 @@ use App\Domain\Training\Http\Controllers\StudentProgressionController;
 use App\Domain\Users\Http\Controllers\UserManagementController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -332,7 +333,7 @@ Route::middleware(['auth', 'role:admin|superadmin'])
  | Guide vivant du design system (§6.6) : accessible uniquement en local
  | et pour un super-administrateur. Aucune donnée métier, aucun écran produit.
  */
-Route::middleware('auth')->get('design-system', function (\Illuminate\Http\Request $request) {
+Route::middleware('auth')->get('design-system', function (Request $request) {
     abort_unless(app()->environment('local'), 404);
     abort_unless($request->user()?->hasRole('superadmin'), 403);
 
@@ -358,9 +359,11 @@ Route::middleware(['auth', 'role:eleve'])
     ->name('eleve.')
     ->group(function () {
         Route::get('verification-otp', [EmailOtpController::class, 'show'])->name('otp.show');
-        Route::post('verification-otp', [EmailOtpController::class, 'verify'])->name('otp.verify');
+        Route::post('verification-otp', [EmailOtpController::class, 'verify'])
+            ->middleware('throttle:otp-verification')
+            ->name('otp.verify');
         Route::post('verification-otp/resend', [EmailOtpController::class, 'resend'])
-            ->middleware('throttle:1,1')
+            ->middleware('throttle:otp-resend')
             ->name('otp.resend');
     });
 
