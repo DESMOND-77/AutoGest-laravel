@@ -24,6 +24,7 @@ Homestead.yaml
 Thumbs.db
 prompts/
 tests.md
+my_todo.md
 
 #Ignore vscode AI rules
 .github/instructions/codacy.instructions.md

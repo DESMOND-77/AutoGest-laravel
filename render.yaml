@@ -1,0 +1,63 @@
+services:
+  - type: web
+    name: auto-gestboard
+    runtime: docker
+    plan: starter
+    region: frankfurt
+    healthCheckPath: /up
+    # Un seul conteneur : nginx + php-fpm + worker de queue + scheduler (voir docker/supervisord.conf).
+    envVars:
+      - key: APP_NAME
+        value: Auto-GestBoard
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        generateValue: true
+      - key: APP_URL
+        sync: false
+      - key: APP_TIMEZONE
+        value: Africa/Libreville
+      - key: APP_LOCALE
+        value: fr
+      - key: APP_FALLBACK_LOCALE
+        value: fr
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: info
+      - key: TELESCOPE_ENABLED
+        value: "false"
+      - key: SESSION_DRIVER
+        value: database
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: database
+      - key: FILESYSTEM_DISK
+        value: local
+      - key: MAIL_MAILER
+        value: log
+      # Démo : ajouter WITH_DEV=true (build, embarque faker) ET SEED_DEMO=true, une seule fois.
+      # Comptes : admin@demo.test / password. À retirer ensuite.
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        fromDatabase:
+          name: auto-gestboard-db
+          property: connectionString
+    # Pièces et dossiers élèves : le disque du conteneur est éphémère.
+    disk:
+      name: storage
+      mountPath: /var/www/html/storage/app
+      sizeGB: 1
+
+databases:
+  - name: auto-gestboard-db
+    databaseName: autogestboard
+    user: autogestboard
+    plan: basic-256mb
+    region: frankfurt

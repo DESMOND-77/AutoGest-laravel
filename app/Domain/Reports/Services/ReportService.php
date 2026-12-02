@@ -16,6 +16,7 @@ use App\Domain\Students\Models\Student;
 use App\Domain\Training\Enums\ExamResult;
 use App\Domain\Training\Models\Exam;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Read-only aggregation across Finance, Training, Fleet and Students -
@@ -33,6 +34,18 @@ class ReportService
     /**
      * @return Collection<int, array{month: string, total: float}>
      */
+    /**
+     * SQL expression yielding 'YYYY-MM' for occurred_on, per database driver.
+     */
+    private function yearMonthExpression(): string
+    {
+        return match (DB::connection()->getDriverName()) {
+            'pgsql' => "to_char(occurred_on, 'YYYY-MM')",
+            'sqlite' => "strftime('%Y-%m', occurred_on)",
+            default => "DATE_FORMAT(occurred_on, '%Y-%m')",
+        };
+    }
+
     public function revenueByMonth(int $months = 6): Collection
     {
         $since = now()->startOfMonth()->subMonths($months - 1);

@@ -20,6 +20,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // doit pas être déchiffré par Laravel, sinon le cookie serait rejeté.
         $middleware->encryptCookies(except: ['ui_prefs']);
 
+        // Render (and most PaaS) terminate TLS at a proxy: trust its forwarded headers.
+        $middleware->trustProxies(at: '*');
+
         $middleware->appendToGroup('web', ResolveTenant::class);
         $middleware->appendToGroup('web', EnsureUserIsActive::class);
         $middleware->alias([
